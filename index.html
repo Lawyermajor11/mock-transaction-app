@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mock Transaction Alert App</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f7f9fc;
+    padding: 20px;
+  }
+  #formContainer {
+    max-width: 400px;
+    margin: 0 auto 20px auto;
+    background: #e0f7fa;
+    border: 2px solid #00acc1;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 0 10px rgba(0,172,193,0.3);
+  }
+  #formContainer label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+  }
+  #formContainer input[type="text"], #formContainer input[type="number"] {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 12px;
+    border: 1px solid #007c91;
+    border-radius: 4px;
+  }
+  #formContainer button {
+    background: #007c91;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-right: 10px;
+  }
+  #formContainer button:hover:not(:disabled) {
+    background: #005f6a;
+  }
+  #formContainer button:disabled {
+    background: #99c9d6;
+    cursor: not-allowed;
+  }
+  #alertBox {
+    max-width: 400px;
+    margin: 0 auto;
+    background: #e0f7fa;
+    border: 2px solid #00acc1;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,172,193,0.3);
+    text-align: center;
+    display: none;
+  }
+  #alertBox h2 {
+    color: #007c91;
+    margin-bottom: 10px;
+  }
+  #amount {
+    font-size: 28px;
+    font-weight: bold;
+    color: #004d40;
+    margin-bottom: 10px;
+  }
+  #countdown {
+    font-size: 16px;
+    color: #007c91;
+    margin-top: 20px;
+  }
+  #disappearMessage {
+    font-size: 16px;
+    color: #d32f2f;
+    margin-top: 20px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="formContainer">
+  <label for="amountInput">Amount (₦):</label>
+  <input type="number" id="amountInput" min="1" value="300" />
+  
+  <label for="senderInput">Sender Name:</label>
+  <input type="text" id="senderInput" value="Opay" />
+  
+  <label for="countdownInput">Countdown time (minutes):</label>
+  <input type="number" id="countdownInput" min="1" value="30" />
+  
+  <button id="startBtn">Start Transaction Alert</button>
+  <button id="cancelBtn" disabled>Cancel / Reset</button>
+</div>
+
+<div id="alertBox">
+  <h2>Transaction Received</h2>
+  <div id="amount"></div>
+  <div>Credited to your Moniepoint account</div>
+  <div id="countdown"></div>
+  <div id="disappearMessage">Transaction alert disappeared.</div>
+</div>
+
+<audio id="alertSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="auto"></audio>
+
+<script>
+  let totalSeconds = 0;
+  let remainingSeconds = 0;
+  let timerId = null;
+
+  const amountElem = document.getElementById('amount');
+  const countdownElem = document.getElementById('countdown');
+  const alertBox = document.getElementById('alertBox');
+  const disappearMsg = document.getElementById('disappearMessage');
+
+  const amountInput = document.getElementById('amountInput');
+  const senderInput = document.getElementById('senderInput');
+  const countdownInput = document.getElementById('countdownInput');
+
+  const startBtn = document.getElementById('startBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+
+  function updateCountdown() {
+    const minutes = Math.floor(remainingSeconds / 60);
+    const seconds = remainingSeconds % 60;
+    countdownElem.textContent = `This alert will disappear in ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')} minutes`;
+
+    if (remainingSeconds <= 0) {
+      clearInterval(timerId);
+      alertBox.style.display = 'none';
+      disappearMsg.style.display = 'block';
+      startBtn.disabled = false;
+      cancelBtn.disabled = true;
+    } else {
+      remainingSeconds--;
+    }
+  }
+
+  startBtn.addEventListener('click', () => {
+    const amt = amountInput.value.trim();
+    const sender = senderInput.value.trim();
+    const countdownMinutes = parseInt(countdownInput.value, 10);
+
+    if (!amt || isNaN(amt) || amt <= 0) {
+      alert('Please enter a valid amount greater than 0.');
+      return;
+    }
+    if (!sender) {
+      alert('Please enter sender name.');
+      return;
+    }
+    if (isNaN(countdownMinutes) || countdownMinutes <= 0) {
+      alert('Please enter a valid countdown time greater than 0.');
+      return;
+    }
+
+    amountElem.textContent = `₦${parseFloat(amt).toFixed(2)} from ${sender}`;
+    disappearMsg.style.display = 'none';
+    alertBox.style.display = 'block';
+
+    document.getElementById('alertSound').play();
+
+    totalSeconds = countdownMinutes * 60;
+    remainingSeconds = totalSeconds;
+
+    startBtn.disabled = true;
+    cancelBtn.disabled = false;
+
+    updateCountdown();
+    timerId = setInterval(updateCountdown, 1000);
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    clearInterval(timerId);
+    alertBox.style.display = 'none';
+    disappearMsg.style.display = 'none';
+    startBtn.disabled = false;
+    cancelBtn.disabled = true;
+  });
+</script>
+
+</body>
+</html>
